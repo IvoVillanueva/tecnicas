@@ -1,0 +1,30 @@
+
+
+library(tidyverse)
+library(curl)
+
+# Paso 1: enlace para descarga directa del playbyplay
+url <- "https://drive.google.com/uc?export=download&id=1DIKilajHtGwx2QaYykaM3kODGl7NfBpW"
+
+# Paso 2: archivo temporal (o puedes poner un nombre definitivo, por ejemplo "archivo.csv")
+destfile <- tempfile(fileext = ".csv")
+
+# Paso 3: descargar el archivo
+curl_download(url, destfile)
+
+# Paso 4: leer el archivo descargado
+pbp <- read_csv(destfile)
+
+
+
+techs_general <- pbp %>%
+  select(abb, license_id, license_licenseStr15, type_description ) %>%
+  filter(str_detect(type_description, "Téc.|Tec.|Técnica 1TL")) %>%
+  group_by(abb, license_id, license_licenseStr15) %>%
+  count(type_description) %>%
+  pivot_wider(names_from = type_description, values_from = n, values_fill = 0) %>%
+  janitor::clean_names()%>%
+  ungroup() %>%
+  mutate(total = rowSums(select(., starts_with("tec")))) %>%
+  arrange(desc(total))
+
